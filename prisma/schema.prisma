@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WorkoutGroup {
+  PUSH
+  PULL
+  LEGS
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK
+}
+
+model User {
+  id           String            @id
+  name         String
+  createdAt    DateTime          @default(now())
+
+  meals        Meal[]
+  workouts     Workout[]
+  measurements BodyMeasurement[]
+  sleepLogs    SleepLog[]
+}
+
+model Food {
+  id              Int        @id
+  name            String     @unique
+  emoji           String?
+  caloriesPer100  Float
+  proteinPer100   Float
+  carbsPer100     Float
+  fatPer100       Float
+
+  mealItems       MealItem[]
+}
+
+model Exercise {
+  id       Int          @id
+  name     String       @unique
+  muscles  String
+  group    WorkoutGroup
+
+  sets     WorkoutSet[]
+}
+
+model Meal {
+  id       String   @id
+  userId   String
+  date     DateTime
+  mealType MealType
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items    MealItem[]
+
+  @@index([userId, date])
+}
+
+model MealItem {
+  id       String @id
+  mealId   String
+  foodId   Int
+  amountG  Float
+
+  meal     Meal   @relation(fields: [mealId], references: [id], onDelete: Cascade)
+  food     Food   @relation(fields: [foodId], references: [id])
+
+  @@index([mealId])
+  @@index([foodId])
+}
+
+model Workout {
+  id           String       @id
+  userId       String
+  date         DateTime
+  dayKey       WorkoutGroup
+  bodyWeightKg Float?
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sets         WorkoutSet[]
+
+  @@index([userId, date])
+}
+
+model WorkoutSet {
+  id         String  @id
+  workoutId  String
+  exerciseId Int
+  weightKg   Float
+  reps       Int
+
+  workout    Workout @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exercise   Exercise @relation(fields: [exerciseId], references: [id])
+
+  @@index([workoutId])
+  @@index([exerciseId])
+}
+
+model BodyMeasurement {
+  id         String   @id
+  userId     String
+  date       DateTime
+  weightKg   Float
+  bodyFatPct Float?
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
+
+model SleepLog {
+  id      String   @id
+  userId  String
+  date    DateTime
+  hours   Float
+  quality Int
+  energy  Int
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, date])
+}
